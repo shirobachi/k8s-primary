@@ -1,0 +1,88 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tei
+  labels:
+    app: tei
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tei
+  template:
+    metadata:
+      labels:
+        app: tei
+    spec:
+      containers:
+        - name: tei
+          image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.6
+          args:
+            - --model-id=intfloat/multilingual-e5-base
+            - --port=8080
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HF_HOME
+              value: /data
+            - name: HF_ENDPOINT
+              value: "https://huggingface.co"
+          volumeMounts:
+            - name: model-cache
+              mountPath: /data
+          resources:
+            requests:
+              cpu: "1"
+              memory: "2Gi"
+            limits:
+              cpu: "4"
+              memory: "4Gi"
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: tei-cache
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tei-cache
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tei-svc
+spec:
+  type: ClusterIP
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http
+  selector:
+    app: tei
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tei-ingress
+  labels:
+    app: tei
+spec:
+  rules:
+    - host: tei.e495
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tei-svc
+                port:
+                  number: 8080
