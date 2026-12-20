@@ -20,20 +20,20 @@ main:
   # wrong links.
   editorBaseUrl: https://n8n.tail2d2247.ts.net
 
-  # n8n Assistant model connection (optional). Env vars take priority over
-  # Instance settings > Assistant. Create the Secret manually first:
-  #   kubectl -n n8n create secret generic n8n-ai \
-  #     --from-literal=ANTHROPIC_API_KEY=sk-ant-...
-  # Uncomment after creating the secret (switch the key to OPENAI_API_KEY
-  # for OpenAI and set the matching model):
-  # extraEnv:
-  #   - name: N8N_INSTANCE_AI_MODEL
-  #     value: anthropic/claude-sonnet-5-5
-  #   - name: N8N_INSTANCE_AI_MODEL_API_KEY
-  #     valueFrom:
-  #       secretKeyRef:
-  #         name: n8n-ai
-  #         key: ANTHROPIC_API_KEY
+  # n8n Assistant model - OpenAI-compatible endpoint (MiMo).
+  # Env vars take priority over Instance settings > Assistant.
+  # The API key lives in the `n8n-ai` Secret, created manually - see README.md.
+  # The model name must match an ID from GET /v1/models (see README.md).
+  extraEnv:
+    - name: N8N_INSTANCE_AI_MODEL_URL
+      value: https://token-plan-ams.xiaomimimo.com/v1
+    - name: N8N_INSTANCE_AI_MODEL
+      value: mimo-v2.6-pro
+    - name: N8N_INSTANCE_AI_MODEL_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: n8n-ai
+          key: MIMO_API_KEY
   persistence:
     enabled: true
     size: 8Gi

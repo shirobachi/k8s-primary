@@ -84,19 +84,30 @@ kubectl -n n8n create secret generic n8n-encryption-key \
 
 Keep a backup of this key - without it, n8n credentials cannot be decrypted.
 
-### 3. n8n AI assistant key (optional)
+### 3. n8n AI assistant key (MiMo)
 
-The n8n Assistant model connection is configured with environment
-variables (they take priority over Instance settings > Assistant).
-Secrets still stay out of the repo:
+`values/n8n.yaml` points the n8n Assistant at an OpenAI-compatible
+endpoint (`N8N_INSTANCE_AI_MODEL_URL`, not a secret). Only the API key
+is a secret - create it yourself (the value never goes into the repo):
 
 ```sh
 kubectl -n n8n create secret generic n8n-ai \
-  --from-literal=ANTHROPIC_API_KEY=sk-ant-...
+  --from-literal=MIMO_API_KEY=<your api key>
 ```
 
-Then uncomment the `extraEnv` block in `values/n8n.yaml` and run
-`helmfile sync`. Use `OPENAI_API_KEY` instead if you prefer OpenAI.
+Verify the model ID (it must match the `id` fields served by the endpoint):
+
+```sh
+curl -s -H "Authorization: Bearer <your api key>" \
+  https://token-plan-ams.xiaomimimo.com/v1/models
+```
+
+If the ID differs from `mimo-v2.6-pro`, fix `N8N_INSTANCE_AI_MODEL` in
+`values/n8n.yaml`. The secret must exist before `helmfile sync`, otherwise
+the n8n pod will not start.
+
+Note: n8n Assistant also needs a sandbox configured separately - see the
+n8n Assistant docs.
 
 ## Deployment
 
