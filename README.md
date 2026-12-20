@@ -31,6 +31,15 @@ Wzorzec do skopiowania dla nowej aplikacji: `apps/kokoro/`.
 Uwaga: anotacja `tailscale.com/hostname` działa tylko dla Service'ów;
 dla Ingressa hostname ustawia się **wyłącznie** przez `tls.hosts`.
 
+Wymagania tailnetu (konsola → `console.tailscale.com/admin/dns`):
+- **MagicDNS** włączone
+- **HTTPS Certificates → Enable HTTPS** włączone (bez tego operator
+  zgłasza `HTTPSNotEnabled` i nie provisionuje certyfikatu)
+
+Ingress Tailscale serwuje **tylko HTTPS** — `http://` nie zadziała.
+Certyfikat Let's Encrypt jest provisionowany przy pierwszym połączeniu,
+więc pierwsze wejście bywa wolne albo zwraca timeout.
+
 ## Sekrety (poza repo)
 
 W repo nie ma żadnych sekretów. Przed pierwszym uruchomieniem utwórz je ręcznie:
