@@ -84,6 +84,20 @@ kubectl -n n8n create secret generic n8n-encryption-key \
 
 Keep a backup of this key - without it, n8n credentials cannot be decrypted.
 
+### 3. n8n AI assistant key (optional)
+
+The n8n Assistant model connection is configured with environment
+variables (they take priority over Instance settings > Assistant).
+Secrets still stay out of the repo:
+
+```sh
+kubectl -n n8n create secret generic n8n-ai \
+  --from-literal=ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Then uncomment the `extraEnv` block in `values/n8n.yaml` and run
+`helmfile sync`. Use `OPENAI_API_KEY` instead if you prefer OpenAI.
+
 ## Deployment
 
 ```sh

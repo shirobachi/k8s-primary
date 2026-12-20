@@ -19,6 +19,21 @@ main:
   # by the operator, plain HTTP backend). Without this, n8n generates
   # wrong links.
   editorBaseUrl: https://n8n.tail2d2247.ts.net
+
+  # n8n Assistant model connection (optional). Env vars take priority over
+  # Instance settings > Assistant. Create the Secret manually first:
+  #   kubectl -n n8n create secret generic n8n-ai \
+  #     --from-literal=ANTHROPIC_API_KEY=sk-ant-...
+  # Uncomment after creating the secret (switch the key to OPENAI_API_KEY
+  # for OpenAI and set the matching model):
+  # extraEnv:
+  #   - name: N8N_INSTANCE_AI_MODEL
+  #     value: anthropic/claude-sonnet-5-5
+  #   - name: N8N_INSTANCE_AI_MODEL_API_KEY
+  #     valueFrom:
+  #       secretKeyRef:
+  #         name: n8n-ai
+  #         key: ANTHROPIC_API_KEY
   persistence:
     enabled: true
     size: 8Gi
