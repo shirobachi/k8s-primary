@@ -134,12 +134,17 @@ is how n8n authenticates to the sandbox API (`N8N_SANDBOX_SERVICE_API_KEY`
 in `values/n8n.yaml`):
 
 ```sh
+RUNNER_API_KEY=$(openssl rand -hex 32)   # one value for BOTH runner keys
 kubectl -n n8n create secret generic n8n-sandbox-auth \
   --from-literal=api-keys=$(openssl rand -hex 32) \
   --from-literal=runner-registration-token=$(openssl rand -hex 32) \
-  --from-literal=runner-api-key=$(openssl rand -hex 32) \
-  --from-literal=runner-api-keys=$(openssl rand -hex 32)
+  --from-literal=runner-api-key=$RUNNER_API_KEY \
+  --from-literal=runner-api-keys=$RUNNER_API_KEY
 ```
+
+Note: `runner-api-key` (the key the API presents when calling the runner)
+and `runner-api-keys` (the keys the runner accepts) **must be the same
+value** - the runner rejects the API otherwise (`invalid api key`).
 
 The secret must exist before `helmfile sync`, otherwise the sandbox pods
 will not start.

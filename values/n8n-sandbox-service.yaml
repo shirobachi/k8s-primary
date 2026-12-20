@@ -10,7 +10,9 @@
 #     --from-literal=api-keys=<random hex> \
 #     --from-literal=runner-registration-token=<random hex> \
 #     --from-literal=runner-api-key=<random hex> \
-#     --from-literal=runner-api-keys=<random hex>
+#     --from-literal=runner-api-keys=<same value as runner-api-key>
+# runner-api-key (the API's key) must be one of the runner-api-keys values
+# (the keys the runner accepts), or the runner rejects the API.
 # n8n authenticates to the sandbox API with the `api-keys` value
 # (N8N_SANDBOX_SERVICE_API_KEY in values/n8n.yaml) - one shared Secret,
 # same namespace.
