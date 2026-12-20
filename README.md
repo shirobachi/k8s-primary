@@ -1,54 +1,68 @@
 # k8s-primary
 
-Repo = stan klastra k3s. Wszystko, co działa w klastrze, powinno tu być
-odzwierciedlone jako manifesty (kustomize) albo pakiety Helm (helmfile).
+Repo = the state of the k3s cluster. Everything running in the cluster
+should be reflected here as manifests (kustomize) or Helm packages (helmfile).
 
-## Struktura
+## Layout
 
 ```
-apps/<app>/            # jedna aplikacja = jeden katalog
-  kustomization.yaml   # punkt wejścia: kubectl apply -k apps/<app>
+apps/<app>/            # one app = one directory
+  kustomization.yaml   # entry point: kubectl apply -k apps/<app>
   deployment.yaml
   service.yaml
-  ingress.yaml         # Ingress z ingressClassName: tailscale
-helmfile.yaml          # pakiety Helm (operatory, charty)
-values/                # wartości chartów (bez sekretów!)
+  ingress.yaml         # Ingress with ingressClassName: tailscale
+helmfile.yaml          # Helm packages (operators, charts)
+values/                # chart values (no secrets!)
 ```
 
-## Konwencja dostępu (Tailscale)
+## Access convention (Tailscale)
 
-Każda aplikacja dostaje **własny hostname** w tailnecie — bez subpaścia.
-Nazwa MagicDNS bierze się z pierwszej etykiety `spec.tls.hosts` w Ingressu:
+Every app gets its **own hostname** in the tailnet - no subpaths.
+The MagicDNS name comes from the first label of `spec.tls.hosts` in the Ingress:
 
-| aplikacja | Ingress `tls.hosts` | adres (MagicDNS)             |
-|-----------|---------------------|------------------------------|
-| kokoro    | `kokoro`            | `https://kokoro.<tailnet>.ts.net` |
+| app    | Ingress `tls.hosts` | address (MagicDNS)           |
+|--------|---------------------|------------------------------|
+| kokoro | `kokoro`            | `https://kokoro.<tailnet>.ts.net` |
+| n8n    | `n8n`               | `https://n8n.<tailnet>.ts.net`    |
 
-TLS (Let's Encrypt) i MagicDNS są provisionowane automatycznie przez
-operator Tailscale — nic nie konfigurujemy ręcznie.
+TLS (Let's Encrypt) and MagicDNS are provisioned automatically by the
+Tailscale operator - nothing to configure manually.
 
-Wzorzec do skopiowania dla nowej aplikacji: `apps/kokoro/`.
-Uwaga: anotacja `tailscale.com/hostname` działa tylko dla Service'ów;
-dla Ingressa hostname ustawia się **wyłącznie** przez `tls.hosts`.
+Tailnet requirements (console -> `console.tailscale.com/admin/dns`):
+- **MagicDNS** enabled
+- **HTTPS Certificates -> Enable HTTPS** enabled (without it the operator
+  reports `HTTPSNotEnabled` and does not provision certificates)
 
-Wymagania tailnetu (konsola → `console.tailscale.com/admin/dns`):
-- **MagicDNS** włączone
-- **HTTPS Certificates → Enable HTTPS** włączone (bez tego operator
-  zgłasza `HTTPSNotEnabled` i nie provisionuje certyfikatu)
+The Tailscale Ingress serves **HTTPS only** - `http://` will not work.
+The Let's Encrypt certificate is provisioned on first connection, so the
+first visit may be slow or time out.
 
-Ingress Tailscale serwuje **tylko HTTPS** — `http://` nie zadziała.
-Certyfikat Let's Encrypt jest provisionowany przy pierwszym połączeniu,
-więc pierwsze wejście bywa wolne albo zwraca timeout.
+Pattern to copy for a new app: `apps/kokoro/`.
+Note: the `tailscale.com/hostname` annotation works only for Services;
+for Ingress the hostname is set **exclusively** via `tls.hosts`.
 
-## Sekrety (poza repo)
+For Helm-packaged apps (n8n) the Ingress lives in chart values
+(`values/n8n.yaml`) - same hostname convention, same `ingressClassName`.
 
-W repo nie ma żadnych sekretów. Przed pierwszym uruchomieniem utwórz je ręcznie:
+## Secrets (kept out of the repo)
+
+No secrets live in this repo. Create them manually before the first run:
 
 ### 1. Tailscale OAuth client
 
-W konsoli Tailscale: **Settings → OAuth clients** → nowy client z zakresem
-`auth_keys:write` (oraz tagami zgodnymi z `values/tailscale-operator.yaml`,
-domyślnie `tag:k8s-operator`). Następnie:
+In the Tailscale console: **Settings -> Trust credentials** -> new OAuth
+client with `write` scope on **General/Services**, **Devices/Core** and
+**Keys/Auth Keys**, all tagged `tag:k8s-operator` (must match
+`values/tailscale-operator.yaml`). Also add to **Access controls**:
+
+```json
+"tagOwners": {
+  "tag:k8s-operator": [],
+  "tag:k8s": ["tag:k8s-operator"]
+}
+```
+
+Then:
 
 ```sh
 kubectl create namespace tailscale
@@ -57,23 +71,33 @@ kubectl -n tailscale create secret generic operator-oauth \
   --from-literal=client_secret=tskey-client-...
 ```
 
-Chart, gdy blok `oauth` w values jest pusty, używa istniejącego Secretu
-`operator-oauth` zamiast tworzyć własny.
+When the `oauth` block in values is empty, the chart uses the existing
+`operator-oauth` Secret instead of creating its own.
 
-## Wdrażanie
+### 2. n8n encryption key
 
 ```sh
-# 1. pakiety Helm (operator Tailscale) — sekret operator-oauth musi istnieć
+kubectl create namespace n8n
+kubectl -n n8n create secret generic n8n-encryption-key \
+  --from-literal=N8N_ENCRYPTION_KEY=$(openssl rand -hex 32)
+```
+
+Keep a backup of this key - without it, n8n credentials cannot be decrypted.
+
+## Deployment
+
+```sh
+# 1. Helm packages (Tailscale operator, n8n) - secrets must exist first
 helmfile sync
 
-# 2. aplikacje
+# 2. raw-manifest apps
 kubectl apply -k apps/kokoro
 ```
 
-## Dodawanie nowej aplikacji
+## Adding a new app
 
-1. Skopiuj `apps/kokoro/` jako wzorzec.
-2. Ustaw nazwę w `tls.hosts` (pierwsza etykieta = hostname w tailnecie).
-3. `kubectl apply -k apps/<app>`.
-4. Jeśli aplikacja jest pakietem Helm — dodaj release do `helmfile.yaml`
-   i wartości do `values/`.
+1. Copy `apps/kokoro/` as the pattern (or use a community chart + values,
+   like n8n).
+2. Set the name in `tls.hosts` (first label = hostname in the tailnet).
+3. `kubectl apply -k apps/<app>` (or add a release to `helmfile.yaml`
+   and values under `values/`).

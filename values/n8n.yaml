@@ -1,0 +1,53 @@
+# Values for the community-charts/n8n chart (release: n8n, namespace: n8n).
+#
+# Access convention is the same as everywhere: one hostname per app,
+# no subpath -> MagicDNS: https://n8n.tail2d2247.ts.net
+#
+# Secrets stay out of the repo (see README.md). Create the encryption
+# key secret manually before installing:
+#   kubectl -n n8n create secret generic n8n-encryption-key \
+#     --from-literal=N8N_ENCRYPTION_KEY=<random hex>
+# The secret must exist BEFORE `helmfile sync` (pods will not start without it).
+
+# Encryption key for n8n credentials, taken from an existing Secret.
+existingEncryptionKeySecret: n8n-encryption-key
+
+timezone: Europe/Warsaw
+
+main:
+  # Full public URL - served behind the Tailscale Ingress (TLS terminated
+  # by the operator, plain HTTP backend). Without this, n8n generates
+  # wrong links.
+  editorBaseUrl: https://n8n.tail2d2247.ts.net
+  persistence:
+    enabled: true
+    size: 8Gi
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+# Public webhook URL (otherwise the UI generates webhook URLs on the
+# wrong host).
+webhook:
+  url: https://n8n.tail2d2247.ts.net
+
+# Tailscale Ingress - same pattern as apps/kokoro/ingress.yaml:
+# ingressClassName: tailscale, hostname = first label of tls.hosts.
+# Note (Tailscale operator requirement): rules host must equal
+# tls.hosts[0] and must not contain dots.
+ingress:
+  enabled: true
+  className: tailscale
+  annotations: {}
+  hosts:
+    - host: n8n
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - hosts:
+        - n8n

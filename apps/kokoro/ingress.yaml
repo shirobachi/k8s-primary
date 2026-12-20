@@ -5,8 +5,8 @@ metadata:
 spec:
   ingressClassName: tailscale
   tls:
-    # Tailscale operator wyznacza nazwę MagicDNS z pierwszej etykiety
-    # tls.hosts -> kokoro.<tailnet>.ts.net (certyfikat TLS automatycznie).
+    # The Tailscale operator derives the MagicDNS name from the first
+    # label of tls.hosts -> kokoro.<tailnet>.ts.net (TLS cert automatic).
     - hosts:
         - kokoro
   rules:

@@ -53,7 +53,7 @@ spec:
               curl -sL "$BASE_URL/mc_speech/medium/pl_PL-mc_speech-medium.onnx" -o /voices/pl_PL-mc_speech-medium.onnx
               curl -sL "$BASE_URL/mc_speech/medium/pl_PL-mc_speech-medium.onnx.json" -o /voices/pl_PL-mc_speech-medium.onnx.json
 
-              echo "Pobrano pomyślnie:"
+              echo "Downloaded successfully:"
               ls -lh /voices
           volumeMounts:
             - name: voices-storage

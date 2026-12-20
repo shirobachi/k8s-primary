@@ -1,12 +1,14 @@
-# Pakiety Helm dla klastra k3s.
-# Sekrety (OAuth Tailscale itp.) nie żyją w repo — patrz README.md.
+# Helm packages for the k3s cluster.
+# Secrets (Tailscale OAuth etc.) do not live in the repo - see README.md.
 #
-# Zastosowanie:  helmfile sync
-# (wymaga uprzednio utworzonego Secretu operator-oauth — README.md)
+# Apply with:  helmfile sync
+# (requires the operator-oauth Secret to exist first - see README.md)
 
 repositories:
   - name: tailscale
     url: https://pkgs.tailscale.com/helmcharts
+  - name: community-charts
+    url: https://community-charts.github.io/helm-charts
 
 releases:
   - name: tailscale-operator
@@ -17,3 +19,12 @@ releases:
     wait: true
     values:
       - values/tailscale-operator.yaml
+
+  - name: n8n
+    namespace: n8n
+    createNamespace: true
+    chart: community-charts/n8n
+    version: 1.24.44
+    wait: true
+    values:
+      - values/n8n.yaml
