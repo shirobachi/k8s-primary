@@ -1,0 +1,19 @@
+# Pakiety Helm dla klastra k3s.
+# Sekrety (OAuth Tailscale itp.) nie żyją w repo — patrz README.md.
+#
+# Zastosowanie:  helmfile sync
+# (wymaga uprzednio utworzonego Secretu operator-oauth — README.md)
+
+repositories:
+  - name: tailscale
+    url: https://pkgs.tailscale.com/helmcharts
+
+releases:
+  - name: tailscale-operator
+    namespace: tailscale
+    createNamespace: true
+    chart: tailscale/tailscale-operator
+    version: 1.106.6
+    wait: true
+    values:
+      - values/tailscale-operator.yaml

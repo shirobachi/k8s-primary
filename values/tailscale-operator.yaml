@@ -1,0 +1,20 @@
+# Wartości dla chartu tailscale-operator.
+#
+# Sekrety poza repo: nie ustawiamy tu oauth.clientId / oauth.clientSecret.
+# Zamiast tego tworzysz ręcznie Secret o nazwie `operator-oauth` (patrz README.md),
+# a operator sam go użyje:
+#
+#   kubectl -n tailscale create secret generic operator-oauth \
+#     --from-literal=client_id=tskey-client-... \
+#     --from-literal=client_secret=tskey-client-...
+#
+# Blok oauth poniżej zostaje pusty celowo — gdy jest pusty, chart nie tworzy
+# Secretu i oczekuje istniejącego `operator-oauth`.
+oauth:
+  clientId: ""
+  clientSecret: ""
+
+operatorConfig:
+  # Tagi muszą być zgodne z tagami na OAuth cliencie w Tailscale.
+  defaultTags:
+    - "tag:k8s-operator"

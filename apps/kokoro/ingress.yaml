@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kokoro
+spec:
+  ingressClassName: tailscale
+  tls:
+    # Tailscale operator wyznacza nazwę MagicDNS z pierwszej etykiety
+    # tls.hosts -> kokoro.<tailnet>.ts.net (certyfikat TLS automatycznie).
+    - hosts:
+        - kokoro
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kokoro-tts-svc
+                port:
+                  number: 8880
