@@ -58,15 +58,21 @@ No secrets live in this repo. Create them manually before the first run:
 
 In the Tailscale console: **Settings -> Trust credentials** -> new OAuth
 client with `write` scope on **General/Services**, **Devices/Core** and
-**Keys/Auth Keys**, all tagged `tag:k8s-operator` (must match
-`values/tailscale-operator.yaml`). Also add to **Access controls**:
+**Keys/Auth Keys**, tagged `tag:k3s` (must match `values/tailscale-operator.yaml`).
+Also add to **Access controls**:
 
 ```json
 "tagOwners": {
-  "tag:k8s-operator": [],
-  "tag:k8s": ["tag:k8s-operator"]
+  "tag:k3s": []
 }
 ```
+
+Note: the operator has two independent tag settings and **both** must be
+permitted by the OAuth client: `operatorConfig.defaultTags` (the operator's
+own device) and `proxyConfig.defaultTags` (the ingress/egress proxies -
+the operator issues their auth keys with these tags). If the tags in the
+console and in values diverge, proxies get no auth keys and go into a
+`NeedsLogin` loop.
 
 Then:
 

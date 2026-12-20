@@ -15,6 +15,13 @@ oauth:
   clientSecret: ""
 
 operatorConfig:
+  # Tags for the operator's own Tailscale device.
   # Tags must match the tags on the OAuth client in Tailscale.
   defaultTags:
-    - "tag:k8s-operator"
+    - "tag:k3s"
+
+proxyConfig:
+  # Tags for the ingress/egress proxies (ts-* pods). Must be permitted by the
+  # OAuth client in Tailscale too - the operator issues their auth keys with
+  # these tags.
+  defaultTags: "tag:k3s"
