@@ -1,0 +1,7 @@
+# Values for the cert-manager chart (jetstack/cert-manager, release:
+# cert-manager, namespace: cert-manager).
+#
+# cert-manager issues the mTLS certificates for the n8n sandbox service
+# (API <-> runner gRPC). The CA chain lives in apps/n8n-sandbox/.
+crds:
+  enabled: true

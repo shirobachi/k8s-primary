@@ -1,14 +1,18 @@
 # Helm packages for the k3s cluster.
-# Secrets (Tailscale OAuth etc.) do not live in the repo - see README.md.
+# Secrets (Tailscale OAuth, sandbox auth etc.) do not live in the repo - see README.md.
 #
 # Apply with:  helmfile sync
-# (requires the operator-oauth Secret to exist first - see README.md)
+# (requires manual Secrets to exist first - see README.md)
+# Order: cert-manager must be up before apps/n8n-sandbox (CA chain) and the
+# n8n-sandbox-service certificates can issue.
 
 repositories:
   - name: tailscale
     url: https://pkgs.tailscale.com/helmcharts
   - name: community-charts
     url: https://community-charts.github.io/helm-charts
+  - name: jetstack
+    url: https://charts.jetstack.io
 
 releases:
   - name: tailscale-operator
@@ -19,6 +23,26 @@ releases:
     wait: true
     values:
       - values/tailscale-operator.yaml
+
+  - name: cert-manager
+    namespace: cert-manager
+    createNamespace: true
+    chart: jetstack/cert-manager
+    version: v1.22.0
+    wait: true
+    values:
+      - values/cert-manager.yaml
+
+  - name: n8n-sandbox-service
+    namespace: n8n
+    # Official chart from the n8n-sandbox-service repo, pinned to a stable
+    # release tag (images share the chart appVersion).
+    chart: git::https://github.com/n8n-io/n8n-sandbox-service.git@charts/n8n-sandbox-service?ref=service/v1.19.0
+    wait: true
+    needs:
+      - cert-manager/cert-manager
+    values:
+      - values/n8n-sandbox-service.yaml
 
   - name: n8n
     namespace: n8n

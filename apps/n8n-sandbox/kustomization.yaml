@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Lives in the n8n namespace: the sandbox service is part of the n8n stack
+# (the n8n-sandbox-service Helm release runs there too and shares Secrets).
+namespace: n8n
+
+resources:
+  - tls.yaml

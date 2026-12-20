@@ -28,8 +28,10 @@ The MagicDNS name comes from the first label of `spec.tls.hosts` in the Ingress:
 TLS (Let's Encrypt) and MagicDNS are provisioned automatically by the
 Tailscale operator - nothing to configure manually.
 
-Not every app is exposed through Tailscale: `apps/searxng` is internal-only
-(ClusterIP) - it is the web search backend for the n8n Assistant.
+Not every app is exposed through Tailscale: `apps/searxng` and the n8n
+sandbox service are internal-only (ClusterIP) - SearXNG is the web search
+backend for the n8n Assistant, the sandbox service is where Assistant runs
+code.
 
 Tailnet requirements (console -> `console.tailscale.com/admin/dns`):
 - **MagicDNS** enabled
@@ -109,8 +111,7 @@ If the ID differs from `mimo-v2.6-pro`, fix `N8N_INSTANCE_AI_MODEL` in
 `values/n8n.yaml`. The secret must exist before `helmfile sync`, otherwise
 the n8n pod will not start.
 
-Note: n8n Assistant also needs a sandbox configured separately - see the
-n8n Assistant docs.
+Note: the n8n Assistant also needs the sandbox service - see section 5.
 
 ### 4. SearXNG secret (web search)
 
@@ -125,13 +126,55 @@ kubectl -n n8n create secret generic searxng-secret \
 The secret must exist before `kubectl apply -k apps/searxng`, otherwise the
 pod will not start.
 
+### 5. n8n sandbox auth (Assistant sandbox)
+
+The sandbox service (`n8n-sandbox-service` release, namespace `n8n`) and n8n
+share one Secret - both read it from the same namespace. The `api-keys` value
+is how n8n authenticates to the sandbox API (`N8N_SANDBOX_SERVICE_API_KEY`
+in `values/n8n.yaml`):
+
+```sh
+kubectl -n n8n create secret generic n8n-sandbox-auth \
+  --from-literal=api-keys=$(openssl rand -hex 32) \
+  --from-literal=runner-registration-token=$(openssl rand -hex 32) \
+  --from-literal=runner-api-key=$(openssl rand -hex 32) \
+  --from-literal=runner-api-keys=$(openssl rand -hex 32)
+```
+
+The secret must exist before `helmfile sync`, otherwise the sandbox pods
+will not start.
+
+## Node prerequisites (once per node)
+
+The sandbox runner is Docker-in-Docker and needs the `br_netfilter` kernel
+module (the runner refuses to start without it):
+
+```sh
+sudo modprobe br_netfilter
+echo br_netfilter | sudo tee /etc/modules-load.d/br_netfilter.conf
+```
+
+(already loaded on the current node; the conf line makes it survive reboots.)
+
 ## Deployment
 
 ```sh
-# 1. Helm packages (Tailscale operator, n8n) - secrets must exist first
+# 0. namespace label for the privileged sandbox runner (after the namespace
+#    exists - see the secrets sections); "privileged" = no PSA restrictions,
+#    which is the default for unlabeled namespaces anyway
+kubectl label namespace n8n pod-security.kubernetes.io/enforce=privileged
+
+# 1. cert-manager first - the sandbox CA chain needs its CRDs
+helmfile -l name=cert-manager sync
+
+# 2. CA chain for the sandbox mTLS (apps/n8n-sandbox)
+kubectl apply -k apps/n8n-sandbox
+
+# 3. remaining Helm packages (Tailscale operator, sandbox, n8n)
+#    - all secrets from the sections above must exist first
 helmfile sync
 
-# 2. raw-manifest apps
+# 4. raw-manifest apps
 kubectl apply -k apps/kokoro
 kubectl apply -k apps/searxng
 ```

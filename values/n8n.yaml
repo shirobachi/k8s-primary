@@ -38,6 +38,20 @@ main:
     # namespace: apps/searxng. No API key needed.
     - name: N8N_INSTANCE_AI_SEARXNG_URL
       value: http://searxng:8080
+    # Sandbox for the n8n Assistant (required). The n8n-sandbox-service
+    # release runs in this namespace; the API key must match the `api-keys`
+    # value of the shared `n8n-sandbox-auth` Secret (see README.md).
+    - name: N8N_INSTANCE_AI_SANDBOX_ENABLED
+      value: "true"
+    - name: N8N_INSTANCE_AI_SANDBOX_PROVIDER
+      value: n8n-sandbox
+    - name: N8N_SANDBOX_SERVICE_URL
+      value: http://n8n-sandbox-api:8080
+    - name: N8N_SANDBOX_SERVICE_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: n8n-sandbox-auth
+          key: api-keys
   persistence:
     enabled: true
     size: 8Gi

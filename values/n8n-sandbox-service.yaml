@@ -1,0 +1,55 @@
+# Values for the n8n-sandbox-service chart (release: n8n-sandbox-service,
+# namespace: n8n).
+#
+# Runs the n8n Assistant sandbox: the API plus an in-cluster Docker-in-Docker
+# runner (privileged isolation - see README.md for the trade-off).
+#
+# Secrets stay out of the repo (see README.md). Create the auth Secret
+# manually before installing:
+#   kubectl -n n8n create secret generic n8n-sandbox-auth \
+#     --from-literal=api-keys=<random hex> \
+#     --from-literal=runner-registration-token=<random hex> \
+#     --from-literal=runner-api-key=<random hex> \
+#     --from-literal=runner-api-keys=<random hex>
+# n8n authenticates to the sandbox API with the `api-keys` value
+# (N8N_SANDBOX_SERVICE_API_KEY in values/n8n.yaml) - one shared Secret,
+# same namespace.
+
+# Short, stable resource names: the API Service becomes
+# n8n-sandbox-api and the runner n8n-sandbox-privileged-runner.
+fullnameOverride: n8n-sandbox
+
+auth:
+  existingSecret: n8n-sandbox-auth
+
+dataPlane:
+  mode: in-cluster
+
+# mTLS between the API and the runner, issued by cert-manager from the CA
+# chain in apps/n8n-sandbox/ (apply it after cert-manager is up).
+tls:
+  mode: certManager
+  certManager:
+    issuerRef:
+      name: n8n-sandbox-ca-issuer
+      kind: Issuer
+      group: cert-manager.io
+
+runner:
+  # privileged: Docker-in-Docker with privileged: true (same isolation as the
+  # old docker-compose setup). An escape from the runner container reaches the
+  # node - acceptable for a single-node homelab. Sysbox would need Ubuntu
+  # nodes and Kubernetes 1.32-1.35; this cluster is CachyOS / 1.37.
+  isolation: privileged
+  acknowledgePrivileged: true
+  config:
+    # Sandboxes per runner (the default of 1000 is a placeholder). Sandboxes
+    # run inside the runner pod and share its memory; 10 x defaultMemoryMb
+    # (512 MiB) is a sane ceiling for this node.
+    capacityTotal: "10"
+  dockerDataRoot:
+    persistence:
+      # PVC for the inner Docker data root (sandbox images, sandbox fs),
+      # so restarts do not re-pull everything. Privileged isolation only.
+      enabled: true
+      size: 20Gi

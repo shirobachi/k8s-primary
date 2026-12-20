@@ -1,0 +1,42 @@
+# CA chain for the n8n sandbox service mTLS (API <-> runner gRPC).
+#
+# cert-manager signs the four leaf certificates the chart renders
+# (see values/n8n-sandbox-service.yaml, tls.mode=certManager) from this CA:
+# self-signed root -> CA certificate -> CA issuer that the chart points at.
+#
+# Apply AFTER cert-manager is running (Certificate/Issuer CRDs must exist):
+#   kubectl apply -k apps/n8n-sandbox
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: n8n-sandbox-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: n8n-sandbox-ca
+spec:
+  isCA: true
+  commonName: n8n-sandbox-ca
+  secretName: n8n-sandbox-ca
+  duration: 87600h # 10 years
+  renewBefore: 8760h # 1 year
+  privateKey:
+    rotationPolicy: Always
+  usages:
+    - cert sign
+    - crl sign
+  issuerRef:
+    name: n8n-sandbox-selfsigned
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: n8n-sandbox-ca-issuer
+spec:
+  ca:
+    secretName: n8n-sandbox-ca
