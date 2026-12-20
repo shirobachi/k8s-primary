@@ -1,0 +1,8 @@
+# SearXNG settings for the n8n Assistant web search.
+# The stock image serves HTML only - the "json" format below is required,
+# n8n's web search calls /search?q=...&format=json.
+use_default_settings: true
+search:
+  formats:
+    - html
+    - json

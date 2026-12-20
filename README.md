@@ -28,6 +28,9 @@ The MagicDNS name comes from the first label of `spec.tls.hosts` in the Ingress:
 TLS (Let's Encrypt) and MagicDNS are provisioned automatically by the
 Tailscale operator - nothing to configure manually.
 
+Not every app is exposed through Tailscale: `apps/searxng` is internal-only
+(ClusterIP) - it is the web search backend for the n8n Assistant.
+
 Tailnet requirements (console -> `console.tailscale.com/admin/dns`):
 - **MagicDNS** enabled
 - **HTTPS Certificates -> Enable HTTPS** enabled (without it the operator
@@ -109,6 +112,19 @@ the n8n pod will not start.
 Note: n8n Assistant also needs a sandbox configured separately - see the
 n8n Assistant docs.
 
+### 4. SearXNG secret (web search)
+
+The n8n Assistant web search uses the SearXNG app (`apps/searxng`, internal
+Service). SearXNG itself needs one secret:
+
+```sh
+kubectl -n n8n create secret generic searxng-secret \
+  --from-literal=SEARXNG_SECRET=$(openssl rand -hex 32)
+```
+
+The secret must exist before `kubectl apply -k apps/searxng`, otherwise the
+pod will not start.
+
 ## Deployment
 
 ```sh
@@ -117,6 +133,7 @@ helmfile sync
 
 # 2. raw-manifest apps
 kubectl apply -k apps/kokoro
+kubectl apply -k apps/searxng
 ```
 
 ## Adding a new app

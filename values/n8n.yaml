@@ -34,6 +34,10 @@ main:
         secretKeyRef:
           name: n8n-ai
           key: MIMO_API_KEY
+    # Web search for the n8n Assistant (optional). SearXNG runs in this
+    # namespace: apps/searxng. No API key needed.
+    - name: N8N_INSTANCE_AI_SEARXNG_URL
+      value: http://searxng:8080
   persistence:
     enabled: true
     size: 8Gi
