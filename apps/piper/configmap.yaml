@@ -1,0 +1,20 @@
+# Voice mapping for the OpenAI-compatible TTS API (openedai-speech):
+# each tts-1 voice name maps to a Polish Piper voice model.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: piper-tts-config
+  labels:
+    app: piper-tts-pl
+data:
+  voice_to_speaker.yaml: |
+    tts-1:
+      alloy:
+        model: pl_PL-gosia-medium
+        speaker: # default
+      onyx:
+        model: pl_PL-darkman-medium
+        speaker: # default
+      nova:
+        model: pl_PL-mc_speech-medium
+        speaker: # default

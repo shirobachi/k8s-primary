@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: piper
+spec:
+  ingressClassName: tailscale
+  tls:
+    # The Tailscale operator derives the MagicDNS name from the first
+    # label of tls.hosts -> piper.<tailnet>.ts.net (TLS cert automatic).
+    - hosts:
+        - piper
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: piper-tts-pl-svc
+                port:
+                  number: 8000

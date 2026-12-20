@@ -1,0 +1,14 @@
+# Voice storage: the initContainer downloads the Polish Piper voices from
+# HuggingFace into this PVC once, so pod restarts do not re-download them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: piper-tts-voices
+  labels:
+    app: piper-tts-pl
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi

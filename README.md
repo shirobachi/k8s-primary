@@ -24,6 +24,7 @@ The MagicDNS name comes from the first label of `spec.tls.hosts` in the Ingress:
 |--------|---------------------|------------------------------|
 | kokoro | `kokoro`            | `https://kokoro.<tailnet>.ts.net` |
 | n8n    | `n8n`               | `https://n8n.<tailnet>.ts.net`    |
+| piper  | `piper`             | `https://piper.<tailnet>.ts.net`  |
 
 TLS (Let's Encrypt) and MagicDNS are provisioned automatically by the
 Tailscale operator - nothing to configure manually.
@@ -181,6 +182,7 @@ helmfile sync
 
 # 4. raw-manifest apps
 kubectl apply -k apps/kokoro
+kubectl apply -k apps/piper
 kubectl apply -k apps/searxng
 ```
 
