@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: libratory
+  labels:
+    app: libratory
+spec:
+  type: ClusterIP
+  ports:
+    - port: 3034
+      targetPort: 3034
+      protocol: TCP
+      name: http
+  selector:
+    app: libratory

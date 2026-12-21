@@ -20,11 +20,12 @@ values/                # chart values (no secrets!)
 Every app gets its **own hostname** in the tailnet - no subpaths.
 The MagicDNS name comes from the first label of `spec.tls.hosts` in the Ingress:
 
-| app    | Ingress `tls.hosts` | address (MagicDNS)           |
-|--------|---------------------|------------------------------|
-| kokoro | `kokoro`            | `https://kokoro.<tailnet>.ts.net` |
-| n8n    | `n8n`               | `https://n8n.<tailnet>.ts.net`    |
-| piper  | `piper`             | `https://piper.<tailnet>.ts.net`  |
+| app       | Ingress `tls.hosts` | address (MagicDNS)           |
+|-----------|---------------------|------------------------------|
+| kokoro    | `kokoro`            | `https://kokoro.<tailnet>.ts.net` |
+| n8n       | `n8n`               | `https://n8n.<tailnet>.ts.net`    |
+| piper     | `piper`             | `https://piper.<tailnet>.ts.net`  |
+| libratory | `libratory`         | `https://libratory.<tailnet>.ts.net` |
 
 TLS (Let's Encrypt) and MagicDNS are provisioned automatically by the
 Tailscale operator - nothing to configure manually.
@@ -156,6 +157,55 @@ value** - the runner rejects the API otherwise (`invalid api key`).
 The secret must exist before `helmfile sync`, otherwise the sandbox pods
 will not start.
 
+### 6. Libratory database
+
+PostgreSQL for Libratory (`apps/libratory/postgres.yaml`). One random
+password, used in both keys (`password` for Postgres, `database-url` for the
+app):
+
+```sh
+PG_PASS=$(openssl rand -hex 16)
+kubectl -n default create secret generic libratory-db \
+  --from-literal=password=$PG_PASS \
+  --from-literal=database-url="postgres://libratory:$PG_PASS@libratory-db:5432/libratory"
+```
+
+The secret must exist before `kubectl apply -k apps/libratory`.
+
+### 7. Libratory AI model (MiMo)
+
+Libratory's AI features (OCR cleanup, translation, rewrites, chat) run against
+a custom OpenAI-compatible model, registered in `DATA_DIR/llm-model.json`
+(the only way to pass an API key - the `LOCAL_LLM_URL` env has no auth). The
+key is the same MiMo key as in `n8n-ai` (section 3).
+
+Create `llm-model.json` (fill in the API key):
+
+```json
+[
+  {
+    "key": "mimo",
+    "label": "MiMo",
+    "hint": "Xiaomi MiMo v2.6 Pro",
+    "baseUrl": "https://token-plan-ams.xiaomimimo.com/v1",
+    "modelId": "mimo-v2.6-pro",
+    "apiKey": "<MIMO_API_KEY>",
+    "contextTokens": 32768,
+    "supportsTools": true
+  }
+]
+```
+
+Then:
+
+```sh
+kubectl -n default create secret generic libratory-ai \
+  --from-file=llm-model.json=./llm-model.json
+```
+
+(The secret is mounted over `/data/llm-model.json`; the file itself must not
+live in the repo - it carries the key.)
+
 ## Node prerequisites (once per node)
 
 The sandbox runner is Docker-in-Docker and needs the `br_netfilter` kernel
@@ -189,6 +239,7 @@ helmfile sync
 # 4. raw-manifest apps
 kubectl apply -k apps/kokoro
 kubectl apply -k apps/piper
+kubectl apply -k apps/libratory
 kubectl apply -k apps/searxng
 ```
 

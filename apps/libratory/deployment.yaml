@@ -1,0 +1,73 @@
+# Libratory - PDF/EPUB to chaptered M4B audiobooks (https://github.com/subev/libratory).
+#
+# TTS engines are built into the image (Kokoro, Pocket TTS, loudkit); the AI
+# features (cleanup, translation, chat) run against the MiMo model, registered
+# through DATA_DIR/llm-model.json - a Secret, see README.md:
+#   kubectl -n default create secret generic libratory-ai \
+#     --from-file=llm-model.json=./llm-model.json
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: libratory
+  labels:
+    app: libratory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: libratory
+  template:
+    metadata:
+      labels:
+        app: libratory
+    spec:
+      initContainers:
+        - name: wait-for-db
+          image: pgvector/pgvector:pg17
+          command: ["sh", "-c", "until pg_isready -h libratory-db -U libratory; do sleep 2; done"]
+      containers:
+        - name: libratory
+          image: ghcr.io/subev/libratory:26.1208.0
+          ports:
+            - containerPort: 3034
+              name: http
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: libratory-db
+                  key: database-url
+            # Behind the Tailscale Ingress the server must trust the MagicDNS
+            # name, or every browser POST is rejected (Origin vs Host check).
+            - name: TRUSTED_HOSTS
+              value: libratory.tail2d2247.ts.net
+            - name: PUBLIC_ORIGIN
+              value: https://libratory.tail2d2247.ts.net
+            # The tailnet Ingress is the login - the app itself has none.
+            - name: NETWORK_ACCESS
+              value: all
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "2Gi"
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: models
+              mountPath: /models
+            - name: ai-config
+              mountPath: /data/llm-model.json
+              subPath: llm-model.json
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: libratory-data
+        - name: models
+          persistentVolumeClaim:
+            claimName: libratory-models
+        - name: ai-config
+          secret:
+            secretName: libratory-ai

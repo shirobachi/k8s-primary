@@ -1,0 +1,29 @@
+# Storage for the Libratory library.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: libratory-data
+  labels:
+    app: libratory
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # Uploaded PDFs/EPUBs, chapter audio, M4B assemblies, exports.
+      storage: 50Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: libratory-models
+  labels:
+    app: libratory
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # Lazily downloaded models (Kokoro voices ~350MB, optional BGE-M3 4.3GB,
+      # Marker/Surya 5.1GB, loudkit 1.3GB) - re-downloadable, but cached here.
+      storage: 20Gi

@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: libratory
+spec:
+  ingressClassName: tailscale
+  tls:
+    # The Tailscale operator derives the MagicDNS name from the first
+    # label of tls.hosts -> libratory.<tailnet>.ts.net (TLS cert automatic).
+    - hosts:
+        - libratory
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: libratory
+                port:
+                  number: 3034
