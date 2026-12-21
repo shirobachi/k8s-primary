@@ -56,6 +56,17 @@ spec:
                 secretKeyRef:
                   name: libratory-db
                   key: database-url
+            # The HN digest (scripts/hn-top10.mjs) calls DeepSeek directly and
+            # inherits the server's env, which is snapshotted at startup - a key
+            # pasted in the web UI only reaches spawned scripts after a restart.
+            # See README.md section 8. Optional: without it everything works
+            # except the HN digest.
+            - name: DEEPSEEK_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: libratory-deepseek
+                  key: DEEPSEEK_API_KEY
+                  optional: true
             # Behind the Tailscale Ingress the server must trust the MagicDNS
             # name, or every browser POST is rejected (Origin vs Host check).
             - name: TRUSTED_HOSTS

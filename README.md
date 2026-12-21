@@ -203,8 +203,25 @@ kubectl -n default create secret generic libratory-ai \
   --from-file=llm-models.json=./llm-models.json
 ```
 
-(The secret is mounted over `/data/llm-model.json`; the file itself must not
+(The secret is mounted over `/data/llm-models.json`; the file itself must not
 live in the repo - it carries the key.)
+
+### 8. Libratory DeepSeek key (HN digest)
+
+The "Hacker News daily digest" builder (`scripts/hn-top10.mjs`) calls
+DeepSeek directly - it is hardcoded to that API and cannot use the MiMo model
+from section 7. The script is spawned with the server's environment, which is
+snapshotted at startup, so a key pasted in the web UI only reaches it after a
+restart. The env var below is picked up immediately and survives restarts.
+
+```sh
+kubectl -n default create secret generic libratory-deepseek \
+  --from-literal=DEEPSEEK_API_KEY=<your api key>
+```
+
+Optional - the pod starts without it (the env is `optional: true`), only the
+HN digest needs it. Create it before `kubectl apply -k apps/libratory`, or run
+`kubectl -n default rollout restart deploy/libratory` afterwards.
 
 ## Node prerequisites (once per node)
 
