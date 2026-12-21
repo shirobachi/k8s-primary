@@ -243,6 +243,15 @@ kubectl apply -k apps/libratory
 kubectl apply -k apps/searxng
 ```
 
+Notes:
+
+- **Libratory / Polish voices**: the `loudkit` engine (Gosia, Darkman - the only
+  local Polish voices) is missing from the upstream Docker image and the voice
+  picker refuses to build it there. `apps/libratory/deployment.yaml` works
+  around it with an `install-loudkit` initContainer that builds the engine env
+  onto the `libratory-models` PVC and points `LOUDKIT_ENV_PATH` at it
+  (~1.3 GB on first start only).
+
 ## Adding a new app
 
 1. Copy `apps/kokoro/` as the pattern (or use a community chart + values,

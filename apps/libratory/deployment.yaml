@@ -25,6 +25,25 @@ spec:
         - name: wait-for-db
           image: pgvector/pgvector:pg17
           command: ["sh", "-c", "until pg_isready -h libratory-db -U libratory; do sleep 2; done"]
+        # The Docker image ships no loudkit env and the picker refuses to build
+        # one ("not in the Docker image", engine-install.ts). The engine lookup
+        # is a plain file probe though - so build it once onto the models PVC
+        # and point LOUDKIT_ENV_PATH at it. This unlocks the loudkit voices,
+        # the only local Polish ones (gosia, darkman). ~1.3 GB on first run.
+        - name: install-loudkit
+          image: ghcr.io/subev/libratory:26.1208.0
+          command:
+            - sh
+            - -c
+            - |
+              if [ -x /models/.venv-loudkit/bin/python ] && [ ! -e /models/.venv-loudkit/.installing ]; then
+                echo "loudkit env already installed"
+              else
+                /app/scripts/install_loudkit.sh /usr/local/bin/uv /models/.venv-loudkit /app/scripts
+              fi
+          volumeMounts:
+            - name: models
+              mountPath: /models
       containers:
         - name: libratory
           image: ghcr.io/subev/libratory:26.1208.0
@@ -46,6 +65,9 @@ spec:
             # The tailnet Ingress is the login - the app itself has none.
             - name: NETWORK_ACCESS
               value: all
+            # loudkit engine env, built by the install-loudkit initContainer.
+            - name: LOUDKIT_ENV_PATH
+              value: /models/.venv-loudkit/bin
           resources:
             requests:
               cpu: "500m"
