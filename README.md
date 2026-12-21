@@ -175,11 +175,11 @@ The secret must exist before `kubectl apply -k apps/libratory`.
 ### 7. Libratory AI model (MiMo)
 
 Libratory's AI features (OCR cleanup, translation, rewrites, chat) run against
-a custom OpenAI-compatible model, registered in `DATA_DIR/llm-model.json`
+a custom OpenAI-compatible model, registered in `DATA_DIR/llm-models.json`
 (the only way to pass an API key - the `LOCAL_LLM_URL` env has no auth). The
 key is the same MiMo key as in `n8n-ai` (section 3).
 
-Create `llm-model.json` (fill in the API key):
+Create `llm-models.json` (fill in the API key):
 
 ```json
 [
@@ -200,7 +200,7 @@ Then:
 
 ```sh
 kubectl -n default create secret generic libratory-ai \
-  --from-file=llm-model.json=./llm-model.json
+  --from-file=llm-models.json=./llm-models.json
 ```
 
 (The secret is mounted over `/data/llm-model.json`; the file itself must not
